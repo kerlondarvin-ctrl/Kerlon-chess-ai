@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerlon Chess AI</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101318;color:#f5f5f5;
+ font-family:Arial,sans-serif;padding:18px;
+}
+header{text-align:center;margin:12px 0 22px}
+header h1{font-size:25px;margin:0;color:#e5bd70}
+header p{color:#9ba3af;font-size:13px}
+.panel{
+ max-width:480px;margin:auto;background:#191e27;
+ padding:16px;border-radius:16px;
+ border:1px solid #303744;
+}
+.status{
+ text-align:center;padding:12px;
+ background:#252d39;border-radius:10px;
+ margin-bottom:14px;font-size:14px;
+}
+.board{
+ display:grid;grid-template-columns:repeat(8,1fr);
+ width:100%;aspect-ratio:1;
+ border:3px solid #343b47;
+}
+.square{
+ border:0;padding:0;position:relative;
+ display:flex;align-items:center;justify-content:center;
+ aspect-ratio:1;font-size:clamp(27px,8vw,43px);
+ cursor:pointer;
+}
+.light{background:#e8d5b5}
+.dark{background:#9b7657}
+.selected{background:#e9cf4d!important}
+.target:after{
+ content:"";position:absolute;width:25%;height:25%;
+ background:#347b48;border-radius:50%;opacity:.8;
+}
+.piece{position:relative;z-index:1;line-height:1}
+.white{color:#fff;text-shadow:1px 2px 2px #333}
+.black{color:#171717;text-shadow:0 1px 1px #eee}
+.controls{display:flex;gap:8px;margin-top:15px}
+button.control{
+ flex:1;padding:12px 5px;border:0;border-radius:9px;
+ background:#303b4b;color:white;font-weight:bold;
+}
+button.control.primary{background:#b18a4b;color:#171717}
+.moves{
+ margin-top:18px;background:#111720;
+ padding:12px;border-radius:10px;
+}
+.moves h3{margin:0 0 9px;font-size:15px}
+#history{font-size:13px;color:#d2d7df;line-height:1.8}
+.footer{text-align:center;color:#7e8998;font-size:11px;margin-top:17px}
+</style>
+</head>
+<body>
+<header>
+<h1>♟ KERLON CHESS AI</h1>
+<p>Seu laboratório pessoal de xadrez</p>
+</header>
+
+<main class="panel">
+<div class="status" id="status">Brancas começam a partida</div>
+<div class="board" id="board"></div>
+
+<div class="controls">
+<button class="control" onclick="undo()">↶ Voltar</button>
+<button class="control primary" onclick="restart()">↻ Reiniciar</button>
+</div>
+
+<div class="moves">
+<h3>📜 Histórico da partida</h3>
+<div id="history">Nenhuma jogada ainda.</div>
+</div>
+<div class="footer">KERLON CHESS AI • VERSÃO 1.0</div>
+</main>
+
+<script>
+const game = new Chess();
+const board = document.getElementById("board");
+const statusBox = document.getElementById("status");
+const historyBox = document.getElementById("history");
+
+const symbols={
+ wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
+ bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"
+};
+
+let selected=null;
+let targets=[];
+
+function draw(){
+ board.innerHTML="";
+ const files="abcdefgh";
+ const ranks="87654321";
+
+ for(const rank of ranks){
+  for(const file of files){
+   const square=file+rank;
+   const piece=game.get(square);
+   const cell=document.createElement("button");
+   cell.className="square "+
+    ((files.indexOf(file)+Number(rank))%2===0?"light":"dark");
+
+   if(selected===square)cell.classList.add("selected");
+   if(targets.includes(square))cell.classList.add("target");
+
+   if(piece){
+    const span=document.createElement("span");
+    span.className="piece "+(piece.color==="w"?"white":"black");
+    span.textContent=symbols[piece.color+piece.type];
+    cell.appendChild(span);
+   }
+
+   cell.onclick=()=>choose(square);
+   board.appendChild(cell);
+  }
+ }
+
+ updateStatus();
+ updateHistory();
+}
+
+function choose(square){
+ if(game.game_over())return;
+
+ const piece=game.get(square);
+
+ if(selected && targets.includes(square)){
+  let move=game.move({
+   from:selected,to:square,promotion:"q"
+  });
+  selected=null;
+  targets=[];
+  if(move)draw();
+  return;
+ }
+
+ if(piece && piece.color===game.turn()){
+  selected=square;
+  targets=game.moves({square:square,verbose:true})
+   .map(move=>move.to);
+ }else{
+  selected=null;
+  targets=[];
+ }
+ draw();
+}
+
+function updateStatus(){
+ let text=game.turn()==="w"?"Vez das brancas":"Vez das pretas";
+ if(game.in_check())text+=" • Xeque!";
+ if(game.in_checkmate())text="Xeque-mate! Fim da partida.";
+ else if(game.in_draw())text="Empate! Partida encerrada.";
+ statusBox.textContent=text;
+}
+
+function updateHistory(){
+ const moves=game.history();
+ if(!moves.length){
+  historyBox.textContent="Nenhuma jogada ainda.";
+  return;
+ }
+ let result="";
+ for(let i=0;i<moves.length;i+=2){
+  result+=(i/2+1)+". "+moves[i]+" ";
+  if(moves[i+1])result+=moves[i+1]+" ";
+  result+=" | ";
+ }
+ historyBox.textContent=result;
+}
+
+function undo(){
+ game.undo();
+ selected=null;
+ targets=[];
+ draw();
+}
+
+function restart(){
+ game.reset();
+ selected=null;
+ targets=[];
+ draw();
+}
+
+draw();
+</script>
+</body>
+</html>
