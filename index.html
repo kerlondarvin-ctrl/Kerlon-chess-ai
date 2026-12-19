@@ -3,91 +3,137 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerlon Chess AI</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:20px 12px 35px;
- background:#111;color:#f5f5f5;
- font-family:Arial,sans-serif
+ margin:0;padding:12px 8px 30px;
+ background:#262421;color:#eee;
+ font-family:Arial,sans-serif;
 }
-header{text-align:center;margin:12px 0 22px}
-header h1{font-size:25px;color:#e3c17d;margin:0}
-header p{color:#999;font-size:13px}
+header{text-align:center;margin:10px 0 16px}
+header h1{font-size:24px;color:#fff;margin:0}
+header p{color:#aaa;font-size:13px;margin:7px 0}
 .panel{
- max-width:480px;margin:auto;padding:15px;
- background:#1b1b1b;border:1px solid #353535;
- border-radius:17px
+ max-width:760px;margin:auto;padding:10px;
+ background:#302e2b;border-radius:12px;
 }
 .status{
- text-align:center;background:#292929;
- padding:13px;border-radius:9px;
- margin-bottom:14px;font-size:14px
+ background:#262421;padding:12px;
+ border-radius:8px;text-align:center;
+ margin-bottom:12px;font-size:14px;
 }
 .board{
  display:grid;grid-template-columns:repeat(8,1fr);
- width:100%;aspect-ratio:1;
- border:5px solid #4b3423;
- box-shadow:0 5px 18px #0008
+ width:100%;max-width:700px;
+ margin:auto;aspect-ratio:1;
+ border:5px solid #171614;
+ box-shadow:0 5px 20px #0008;
+ overflow:hidden;
 }
 .square{
  border:0;padding:0;position:relative;
  display:flex;align-items:center;justify-content:center;
  min-width:0;aspect-ratio:1;cursor:pointer;
- font-size:clamp(27px,8vw,45px)
+ -webkit-tap-highlight-color:transparent;
 }
-.light{
- background-color:#d9bd87;
- background-image:
- repeating-linear-gradient(90deg,#fff1 0 2px,transparent 2px 5px),
- repeating-linear-gradient(0deg,#8b613322 0 1px,transparent 1px 4px),
- linear-gradient(135deg,#ead4a5,#c9a873)
+.light{background:#eeeed2}
+.dark{background:#769656}
+.square.selected{
+ background:#f6f669!important;
 }
-.dark{
- background-color:#895b35;
- background-image:
- repeating-linear-gradient(90deg,#fff1 0 2px,transparent 2px 5px),
- repeating-linear-gradient(0deg,#29150822 0 1px,transparent 1px 4px),
- linear-gradient(135deg,#a8794d,#704326)
+.square.last{
+ background:#cdd26a!important;
 }
-.square.selected{filter:brightness(1.35)}
 .square.target:after{
- content:"";position:absolute;width:25%;height:25%;
- background:#286c39;border-radius:50%;opacity:.85
+ content:"";position:absolute;
+ width:27%;height:27%;
+ border-radius:50%;background:#253d2780;
 }
 .square.capture:after{
- content:"";position:absolute;inset:3px;
- border:4px solid #286c39;border-radius:50%
+ content:"";position:absolute;inset:4px;
+ border:5px solid #253d2780;border-radius:50%;
 }
-.piece{position:relative;z-index:1;line-height:1}
-.white{color:#fff;text-shadow:1px 2px 2px #222,-1px -1px 1px #555}
-.black{color:#242424;text-shadow:1px 2px 1px #aaa}
+.piece{
+ position:relative;z-index:1;
+ font-family:"DejaVu Sans","Segoe UI Symbol",
+ "Noto Sans Symbols 2",serif;
+ font-size:clamp(30px,9vw,65px);
+ line-height:1;
+ user-select:none;
+ transition:transform .13s ease;
+}
+.square:active .piece{transform:scale(1.12)}
+.white{
+ color:#fff;
+ text-shadow:1px 2px 2px #555,0 0 2px #333;
+}
+.black{
+ color:#202020;
+ text-shadow:0 1px 1px #aaa;
+}
 .coord{
- position:absolute;z-index:2;font-size:10px;
+ position:absolute;z-index:2;
+ font-size:clamp(8px,2vw,12px);
  font-weight:bold;pointer-events:none;
- text-shadow:0 1px 2px #0008
 }
 .rank{top:2px;left:3px}
 .file{bottom:2px;right:3px}
-.light .coord{color:#795331}
-.dark .coord{color:#f2dfbc}
-.controls{display:flex;gap:9px;margin-top:16px}
+.light .coord{color:#769656}
+.dark .coord{color:#eeeed2}
+.controls{display:flex;gap:9px;margin-top:14px}
 .control{
- flex:1;padding:13px 5px;border:0;border-radius:9px;
- background:#303030;color:white;font-weight:bold
+ flex:1;padding:13px 5px;border:0;
+ border-radius:7px;background:#45433f;
+ color:white;font-weight:bold;font-size:14px;
 }
-.primary{background:#d0ad6b;color:#17120b}
+.primary{background:#81a65a;color:#17210f}
 .moves{
- margin-top:17px;background:#111;
- padding:13px;border-radius:10px
+ margin-top:15px;background:#262421;
+ padding:13px;border-radius:8px;
 }
 .moves h3{font-size:15px;margin:0 0 10px}
-#history{font-size:13px;color:#ddd;line-height:1.9;overflow-wrap:anywhere}
-.footer{text-align:center;color:#888;font-size:11px;margin-top:18px}
+#history{
+ font-size:13px;color:#ddd;line-height:1.9;
+ overflow-wrap:anywhere;
+}
+.footer{text-align:center;color:#999;font-size:11px;margin-top:15px}
+
+/* Promoção */
+.overlay{
+ display:none;position:fixed;inset:0;z-index:10;
+ background:#000b;align-items:center;
+ justify-content:center;padding:15px;
+}
+.overlay.show{display:flex}
+.promo{
+ width:100%;max-width:340px;
+ background:#302e2b;border:1px solid #555;
+ border-radius:12px;padding:18px;
+ text-align:center;box-shadow:0 8px 30px #0009;
+}
+.promo h2{font-size:18px;margin:0 0 16px}
+.promo-options{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:7px;
+}
+.promo button{
+ border:0;border-radius:8px;padding:10px 3px;
+ background:#45433f;color:white;font-size:13px;
+}
+.promo .promo-piece{
+ display:block;font-size:38px;line-height:1.2;
+}
+.promo .cancel{
+ margin-top:12px;width:100%;
+ background:#777;
+}
 </style>
 </head>
+
 <body>
 <header>
 <h1>♟ KERLON CHESS AI</h1>
@@ -107,8 +153,21 @@ header p{color:#999;font-size:13px}
 <h3>📜 Histórico da partida</h3>
 <div id="history">Nenhuma jogada ainda.</div>
 </div>
-<div class="footer">KERLON CHESS AI • MADEIRA CLÁSSICA</div>
+<div class="footer">KERLON CHESS AI • STAUNTON</div>
 </main>
+
+<div class="overlay" id="promotion">
+ <div class="promo">
+  <h2>Escolha a peça da promoção</h2>
+  <div class="promo-options">
+   <button onclick="promote('q')"><span class="promo-piece" id="promo-q">♕</span>Dama</button>
+   <button onclick="promote('r')"><span class="promo-piece" id="promo-r">♖</span>Torre</button>
+   <button onclick="promote('b')"><span class="promo-piece" id="promo-b">♗</span>Bispo</button>
+   <button onclick="promote('n')"><span class="promo-piece" id="promo-n">♘</span>Cavalo</button>
+  </div>
+  <button class="cancel" onclick="cancelPromotion()">Cancelar</button>
+ </div>
+</div>
 
 <script>
 const game=new Chess();
@@ -120,7 +179,11 @@ const symbols={
  wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
  bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"
 };
-let selected=null,targets=[];
+
+let selected=null;
+let targets=[];
+let lastMove=null;
+let pendingPromotion=null;
 
 function draw(){
  board.innerHTML="";
@@ -132,13 +195,14 @@ function draw(){
    const piece=game.get(square);
    const cell=document.createElement("button");
 
-   cell.className="square "+
-    ((r+f)%2===0?"light":"dark");
+   cell.className="square "+((r+f)%2===0?"light":"dark");
 
    if(selected===square)cell.classList.add("selected");
-   if(targets.includes(square)){
+   if(lastMove&&(lastMove.from===square||lastMove.to===square))
+    cell.classList.add("last");
+
+   if(targets.includes(square))
     cell.classList.add(piece?"capture":"target");
-   }
 
    if(piece){
     const span=document.createElement("span");
@@ -153,6 +217,7 @@ function draw(){
     label.textContent=ranks[r];
     cell.appendChild(label);
    }
+
    if(r===7){
     const label=document.createElement("span");
     label.className="coord file";
@@ -169,15 +234,23 @@ function draw(){
 }
 
 function choose(square){
- if(game.game_over())return;
+ if(game.game_over()||pendingPromotion)return;
+
  const piece=game.get(square);
 
  if(selected&&targets.includes(square)){
-  const move=game.move({
-   from:selected,to:square,promotion:"q"
-  });
-  selected=null;targets=[];
-  if(move)draw();
+  const moving=game.get(selected);
+  const reachesLastRank=moving.type==="p"&&
+   ((moving.color==="w"&&square[1]==="8")||
+    (moving.color==="b"&&square[1]==="1"));
+
+  if(reachesLastRank){
+   pendingPromotion={from:selected,to:square,color:moving.color};
+   showPromotion(moving.color);
+   return;
+  }
+
+  makeMove(selected,square);
   return;
  }
 
@@ -187,6 +260,41 @@ function choose(square){
  }else{
   selected=null;targets=[];
  }
+ draw();
+}
+
+function makeMove(from,to,promotion){
+ const move=game.move({from,to,promotion:promotion||"q"});
+ selected=null;
+ targets=[];
+ if(move)lastMove={from:move.from,to:move.to};
+ draw();
+}
+
+function showPromotion(color){
+ const overlay=document.getElementById("promotion");
+ ["q","r","b","n"].forEach(type=>{
+  const el=document.getElementById("promo-"+type);
+  el.textContent=symbols[color+type];
+  el.className="promo-piece "+(color==="w"?"white":"black");
+ });
+ overlay.classList.add("show");
+}
+
+function promote(type){
+ if(!pendingPromotion)return;
+ const move=pendingPromotion;
+ pendingPromotion=null;
+ document.getElementById("promotion").classList.remove("show");
+ makeMove(move.from,move.to,type);
+}
+
+function cancelPromotion(){
+ if(!pendingPromotion)return;
+ pendingPromotion=null;
+ document.getElementById("promotion").classList.remove("show");
+ selected=null;
+ targets=[];
  draw();
 }
 
@@ -213,11 +321,26 @@ function updateHistory(){
 }
 
 function undo(){
- game.undo();selected=null;targets=[];draw();
+ if(pendingPromotion)cancelPromotion();
+ game.undo();
+ lastMove=null;
+ const history=game.history({verbose:true});
+ if(history.length){
+  const move=history[history.length-1];
+  lastMove={from:move.from,to:move.to};
+ }
+ selected=null;targets=[];
+ draw();
 }
+
 function restart(){
- game.reset();selected=null;targets=[];draw();
+ pendingPromotion=null;
+ document.getElementById("promotion").classList.remove("show");
+ game.reset();
+ selected=null;targets=[];lastMove=null;
+ draw();
 }
+
 draw();
 </script>
 </body>
