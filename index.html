@@ -512,7 +512,72 @@ function restart(){
 let chosenBot="";
 let chosenLevel=0;
 
-function openBots(){
+let engineReady=false;
+let engineBusy=false;
+
+function loadStockfish(){
+ if(stockfish) return;
+
+ stockfish=new Worker("./stockfish-19-lite-single.js");
+
+ stockfish.onmessage=function(event){
+  const line=String(event.data);
+
+  if(line.includes("uciok")){
+   stockfish.postMessage("isready");
+  }
+
+  if(line.includes("readyok")){
+   engineReady=true;
+   if(botActive && game.turn()==="b"){
+    requestBotMove();
+   }
+  }
+
+  if(line.startsWith("bestmove")){
+   engineBusy=false;
+
+   const move=line.split(" ")[1];
+
+   if(move && move!=="(none)"){
+    const result=game.move({
+     from:move.substring(0,2),
+     to:move.substring(2,4),
+     promotion:move.length>4?move[4]:"q"
+    });
+
+    if(result){
+     selected=null;
+     targets=[];
+     draw();
+     updateStatus();
+     updateHistory();
+    }
+   }
+  }
+ };
+
+ stockfish.onerror=function(){
+  alert("Erro ao carregar o Stockfish. Confira os arquivos do motor.");
+ };
+
+ stockfish.postMessage("uci");
+}
+
+function requestBotMove(){
+ if(!stockfish || !engineReady || engineBusy ||
+    !botActive || game.turn()!=="b" || game.game_over()){
+  return;
+ }
+
+ engineBusy=true;
+
+ const level=Number(chosenLevel);
+ const depth=level<=400?5:level<=1000?8:level<=1800?10:12;
+
+ stockfish.postMessage("position fen "+game.fen());
+ stockfish.postMessage("go depth "+depth);
+}function openBots(){
  document.getElementById("botsMenu").classList.add("show");
 }
 
