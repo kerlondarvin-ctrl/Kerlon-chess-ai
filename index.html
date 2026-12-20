@@ -537,8 +537,10 @@ function startBot(){
   alert("Escolha um bot e um nível!");
   return;
  }
- alert(chosenBot+" selecionado • "+chosenLevel+" Elo. Próxima etapa: conectar o motor!");
-}
+ loadStockfish();
+botActive=true;
+closeBots();
+if(game.turn()==="b") requestBotMove();
 buildBoard();
 draw();
 </script>
