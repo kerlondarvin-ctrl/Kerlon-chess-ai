@@ -452,9 +452,37 @@ function restart(){
  draw();
 }
 
+let chosenBot="";
+let chosenLevel=0;
+
 function openBots(){
- alert("Seleção de bots em desenvolvimento!");
-}buildBoard();
+ document.getElementById("botsMenu").classList.add("show");
+}
+
+function closeBots(){
+ document.getElementById("botsMenu").classList.remove("show");
+}
+
+function selectBot(button,name){
+ chosenBot=name;
+ document.querySelectorAll(".bot-option").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+}
+
+function selectLevel(button,level){
+ chosenLevel=level;
+ document.querySelectorAll(".bot-level").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+}
+
+function startBot(){
+ if(!chosenBot||!chosenLevel){
+  alert("Escolha um bot e um nível!");
+  return;
+ }
+ alert(chosenBot+" selecionado • "+chosenLevel+" Elo. Próxima etapa: conectar o motor!");
+}
+buildBoard();
 draw();
 </script>
 </body>
