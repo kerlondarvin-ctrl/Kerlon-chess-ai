@@ -181,6 +181,61 @@ header{position:relative;max-width:760px;margin:10px auto 16px;padding-right:75p
 
 <script>
 const game=new Chess();
+ let stockfish=null;
+let botActive=false;
+let botThinking=false;
+
+function loadStockfish(){
+ if(stockfish)return;
+
+ try{
+  stockfish=new Worker("./stockfish-19-lite-single.js");
+
+  stockfish.onmessage=function(event){
+   const line=event.data;
+
+   if(typeof line!=="string")return;
+
+   if(line.startsWith("bestmove")){
+    const uci=line.split(" ")[1];
+    botThinking=false;
+
+    if(!uci||uci==="(none)"||game.game_over())return;
+
+    const move=game.move({
+     from:uci.substring(0,2),
+     to:uci.substring(2,4),
+     promotion:uci.length>4?uci[4]:"q"
+    });
+
+    if(move){
+     lastMove={from:move.from,to:move.to};
+     selected=null;
+     targets=[];
+     draw();
+     animateMove(move.from,move.to);
+
+     if(game.in_checkmate())playSound("mate");
+     else if(game.in_check())playSound("check");
+     else if(move.captured)playSound("capture");
+     else playSound("move");
+    }
+   }
+  };
+
+  stockfish.postMessage("uci");
+ }catch(error){
+  alert("Não foi possível carregar o Stockfish.");
+ }
+}
+
+function requestBotMove(){
+ if(!stockfish||botThinking||game.game_over())return;
+
+ botThinking=true;
+ stockfish.postMessage("position fen "+game.fen());
+ stockfish.postMessage("go depth 10");
+}
 const board=document.getElementById("board");
 const statusBox=document.getElementById("status");
 const historyBox=document.getElementById("history");
