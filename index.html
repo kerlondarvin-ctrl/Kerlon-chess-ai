@@ -185,56 +185,77 @@ const game=new Chess();
 let botActive=false;
 let botThinking=false;
 
+let engineReady=false;
+let engineBusy=false;
+
 function loadStockfish(){
  if(stockfish)return;
 
- try{
-  stockfish=new Worker("./stockfish-19-lite-single.js");
+ stockfish=new Worker("./stockfish-19-lite-single.js");
 
-  stockfish.onmessage=function(event){
-   const line=event.data;
+ stockfish.onmessage=function(event){
+  const line=String(event.data);
 
-   if(typeof line!=="string")return;
+  if(line==="uciok"){
+   stockfish.postMessage("isready");
+  }
 
-   if(line.startsWith("bestmove")){
-    const uci=line.split(" ")[1];
-    botThinking=false;
+  if(line==="readyok"){
+   engineReady=true;
+   if(botActive && game.turn()==="b"){
+    requestBotMove();
+   }
+  }
 
-    if(!uci||uci==="(none)"||game.game_over())return;
+  if(line.startsWith("bestmove")){
+   engineBusy=false;
+   const move=line.split(" ")[1];
 
-    const move=game.move({
-     from:uci.substring(0,2),
-     to:uci.substring(2,4),
-     promotion:uci.length>4?uci[4]:"q"
+   if(move && move!=="(none)"){
+    const result=game.move({
+     from:move.substring(0,2),
+     to:move.substring(2,4),
+     promotion:move.length>4?move[4]:"q"
     });
 
-    if(move){
-     lastMove={from:move.from,to:move.to};
+    if(result){
      selected=null;
      targets=[];
+     lastMove={from:result.from,to:result.to};
      draw();
-     animateMove(move.from,move.to);
+     updateStatus();
+     updateHistory();
 
      if(game.in_checkmate())playSound("mate");
      else if(game.in_check())playSound("check");
-     else if(move.captured)playSound("capture");
+     else if(result.captured)playSound("capture");
      else playSound("move");
     }
    }
-  };
+  }
+ };
 
-  stockfish.postMessage("uci");
- }catch(error){
-  alert("Não foi possível carregar o Stockfish.");
- }
+ stockfish.onerror=function(){
+  engineBusy=false;
+  alert("Erro ao carregar o Stockfish. Confira os arquivos.");
+ };
+
+ stockfish.postMessage("uci");
 }
 
 function requestBotMove(){
- if(!stockfish||botThinking||game.game_over())return;
+ if(!stockfish || !engineReady || engineBusy ||
+    !botActive || game.turn()!=="b" || game.game_over()){
+  return;
+ }
 
- botThinking=true;
+ engineBusy=true;
+
+ const level=Number(chosenLevel);
+ const depth=level<=400?5:level<=1000?8:level<=1800?10:12;
+
  stockfish.postMessage("position fen "+game.fen());
- stockfish.postMessage("go depth 10");
+ stockfish.postMessage("go depth "+depth);
 }
 const board=document.getElementById("board");
 const statusBox=document.getElementById("status");
