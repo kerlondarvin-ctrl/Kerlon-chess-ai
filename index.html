@@ -15,13 +15,14 @@ header p{color:#aaa;font-size:13px}
 .panel{max-width:760px;margin:auto;padding:10px;background:#302e2b;border-radius:12px}
 .status{background:#262421;padding:12px;border-radius:8px;text-align:center;margin-bottom:12px;font-size:14px}
 .board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:720px;margin:auto;aspect-ratio:1;border:4px solid #171614;box-shadow:0 5px 20px #0008;overflow:hidden}
-.square{border:0;padding:0;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;cursor:pointer}
+.square{border:0;padding:0;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .light{background:#eeeed2}
 .dark{background:#769656}
 .square.selected{background:#f6f669!important}
 .square.last{background:#cdd26a!important}
-.piece{width:91%;height:91%;object-fit:contain;z-index:1;pointer-events:none;animation:appear .16s ease-out}
-@keyframes appear{from{opacity:.5;transform:scale(.78)}to{opacity:1;transform:scale(1)}}
+.square.check{background:#ff9999!important}
+.square.mate{background:#e32636!important}
+.piece{width:91%;height:91%;object-fit:contain;z-index:1;pointer-events:none;user-select:none;will-change:transform}
 .coord{position:absolute;z-index:2;font-size:clamp(8px,2vw,12px);font-weight:bold;pointer-events:none}
 .rank{top:2px;left:3px}
 .file{bottom:2px;right:3px}
@@ -29,6 +30,7 @@ header p{color:#aaa;font-size:13px}
 .dark .coord{color:#eeeed2}
 .square.target:after{content:"";position:absolute;width:27%;height:27%;border-radius:50%;background:#253d2780}
 .square.capture:after{content:"";position:absolute;inset:4px;border:5px solid #253d2780;border-radius:50%}
+.square.mate:before{content:"#";position:absolute;z-index:3;right:3px;top:0;font-size:clamp(17px,5vw,30px);font-weight:900;color:white;text-shadow:0 1px 4px #700}
 .controls{display:flex;gap:9px;margin-top:14px}
 .control{flex:1;padding:13px 5px;border:0;border-radius:7px;background:#45433f;color:white;font-weight:bold;font-size:14px}
 .primary{background:#81a65a;color:#17210f}
@@ -36,6 +38,7 @@ header p{color:#aaa;font-size:13px}
 .moves h3{font-size:15px;margin:0 0 10px}
 #history{font-size:13px;color:#ddd;line-height:1.9;overflow-wrap:anywhere}
 .footer{text-align:center;color:#999;font-size:11px;margin-top:15px}
+.sound-control{margin-top:10px;width:100%;padding:10px;background:#45433f;color:white;border:0;border-radius:7px}
 .overlay{display:none;position:fixed;inset:0;z-index:10;background:#000b;align-items:center;justify-content:center;padding:15px}
 .overlay.show{display:flex}
 .promo{width:100%;max-width:340px;background:#302e2b;border:1px solid #555;border-radius:12px;padding:18px;text-align:center}
@@ -55,10 +58,14 @@ header p{color:#aaa;font-size:13px}
 <main class="panel">
 <div class="status" id="status">Vez das brancas</div>
 <div class="board" id="board"></div>
+
 <div class="controls">
 <button class="control" onclick="undo()">↶ Voltar</button>
 <button class="control primary" onclick="restart()">↻ Reiniciar</button>
 </div>
+
+<button class="sound-control" id="soundButton" onclick="toggleSound()">🔊 Som ligado</button>
+
 <div class="moves">
 <h3>📜 Histórico da partida</h3>
 <div id="history">Nenhuma jogada ainda.</div>
@@ -87,39 +94,73 @@ const historyBox=document.getElementById("history");
 
 const pieceNames={k:"K",q:"Q",r:"R",b:"B",n:"N",p:"P"};
 const pieceBase="https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/cburnett/";
+
 function pieceURL(color,type){
- const prefix=color==="w"?"w":"b";
- return pieceBase+prefix+pieceNames[type]+".svg";
+ return pieceBase+(color==="w"?"w":"b")+pieceNames[type]+".svg";
 }
 
 let selected=null;
 let targets=[];
 let lastMove=null;
 let pendingPromotion=null;
+let soundOn=true;
+let audioContext=null;
+const cells={};
 
-function draw(){
- board.innerHTML="";
+function getAudio(){
+ if(!audioContext){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(Audio)audioContext=new Audio();
+ }
+ if(audioContext&&audioContext.state==="suspended")audioContext.resume();
+ return audioContext;
+}
+
+function tone(freq,duration,volume=.055,delay=0){
+ if(!soundOn)return;
+ const ctx=getAudio();
+ if(!ctx)return;
+ const osc=ctx.createOscillator();
+ const gain=ctx.createGain();
+ osc.type="sine";
+ osc.frequency.value=freq;
+ gain.gain.setValueAtTime(volume,ctx.currentTime+delay);
+ gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+delay+duration);
+ osc.connect(gain);
+ gain.connect(ctx.destination);
+ osc.start(ctx.currentTime+delay);
+ osc.stop(ctx.currentTime+delay+duration);
+}
+
+function playSound(kind){
+ if(kind==="move")tone(420,.09);
+ if(kind==="capture"){tone(300,.11);tone(210,.12,.04,.08);}
+ if(kind==="check"){tone(660,.16);tone(880,.2,.05,.14);}
+ if(kind==="mate"){tone(740,.2);tone(550,.2,.05,.18);tone(370,.35,.05,.38);}
+}
+
+function toggleSound(){
+ soundOn=!soundOn;
+ document.getElementById("soundButton").textContent=
+  soundOn?"🔊 Som ligado":"🔇 Som desligado";
+ if(soundOn)tone(520,.1);
+}
+
+/* Cria as 64 casas apenas uma vez */
+function buildBoard(){
  const files="abcdefgh",ranks="87654321";
-
  for(let r=0;r<8;r++){
   for(let f=0;f<8;f++){
    const square=files[f]+ranks[r];
-   const piece=game.get(square);
    const cell=document.createElement("button");
    cell.className="square "+((r+f)%2===0?"light":"dark");
+   cell.dataset.square=square;
 
-   if(selected===square)cell.classList.add("selected");
-   if(lastMove&&(lastMove.from===square||lastMove.to===square))cell.classList.add("last");
-   if(targets.includes(square))cell.classList.add(piece?"capture":"target");
-
-   if(piece){
-    const img=document.createElement("img");
-    img.className="piece";
-    img.src=pieceURL(piece.color,piece.type);
-    img.alt=(piece.color==="w"?"Branca ":"Preta ")+piece.type;
-    img.draggable=false;
-    cell.appendChild(img);
-   }
+   const img=document.createElement("img");
+   img.className="piece";
+   img.draggable=false;
+   img.style.display="none";
+   cell.appendChild(img);
 
    if(f===0){
     const label=document.createElement("span");
@@ -133,12 +174,74 @@ function draw(){
     label.textContent=files[f];
     cell.appendChild(label);
    }
-   cell.onclick=()=>choose(square);
+
+   cell.addEventListener("click",()=>choose(square));
    board.appendChild(cell);
+   cells[square]=cell;
   }
  }
+}
+
+/* Atualiza as casas sem recriar o tabuleiro */
+function draw(){
+ const check=game.in_check();
+ const mate=game.in_checkmate();
+ const kingSquare=check||mate?
+  game.board().flat().findIndex(p=>p&&p.type==="k"&&p.color===game.turn()):-1;
+
+ const kingPosition=kingSquare>=0?
+  Object.keys(cells).find(s=>{
+   const p=game.get(s);
+   return p&&p.type==="k"&&p.color===game.turn();
+  }):null;
+
+ for(const square of Object.keys(cells)){
+  const cell=cells[square];
+  const piece=game.get(square);
+  const img=cell.querySelector(".piece");
+
+  cell.classList.toggle("selected",selected===square);
+  cell.classList.toggle("last",!!lastMove&&(lastMove.from===square||lastMove.to===square));
+  cell.classList.toggle("target",targets.includes(square)&&!piece);
+  cell.classList.toggle("capture",targets.includes(square)&&!!piece);
+  cell.classList.toggle("check",check&&square===kingPosition&&!mate);
+  cell.classList.toggle("mate",mate&&square===kingPosition);
+
+  const src=piece?pieceURL(piece.color,piece.type):"";
+  if(img.dataset.src!==src){
+   img.dataset.src=src;
+   img.src=src;
+   img.style.display=piece?"block":"none";
+  }
+ }
+
  updateStatus();
  updateHistory();
+}
+
+/* Anima apenas a peça que se deslocou */
+function animateMove(from,to){
+ const img=cells[to].querySelector(".piece");
+ if(!img)return;
+
+ const start=cells[from].getBoundingClientRect();
+ const end=cells[to].getBoundingClientRect();
+ const dx=start.left-end.left;
+ const dy=start.top-end.top;
+
+ img.style.transition="none";
+ img.style.transform=`translate(${dx}px,${dy}px)`;
+ img.getBoundingClientRect();
+
+ requestAnimationFrame(()=>{
+  img.style.transition="transform 230ms cubic-bezier(.2,.75,.25,1)";
+  img.style.transform="translate(0,0)";
+ });
+
+ setTimeout(()=>{
+  img.style.transition="";
+  img.style.transform="";
+ },270);
 }
 
 function choose(square){
@@ -150,6 +253,7 @@ function choose(square){
   const lastRank=moving.type==="p"&&
    ((moving.color==="w"&&square[1]==="8")||
     (moving.color==="b"&&square[1]==="1"));
+
   if(lastRank){
    pendingPromotion={from:selected,to:square,color:moving.color};
    showPromotion(moving.color);
@@ -158,20 +262,35 @@ function choose(square){
   makeMove(selected,square);
   return;
  }
+
  if(piece&&piece.color===game.turn()){
   selected=square;
   targets=game.moves({square,verbose:true}).map(m=>m.to);
  }else{
-  selected=null;targets=[];
+  selected=null;
+  targets=[];
  }
  draw();
 }
 
 function makeMove(from,to,promotion){
+ const oldPiece=game.get(from);
+ const captured=game.get(to);
+ const enPassant=oldPiece&&oldPiece.type==="p"&&from[0]!==to[0]&&!captured;
  const move=game.move({from,to,promotion:promotion||"q"});
- selected=null;targets=[];
- if(move)lastMove={from:move.from,to:move.to};
+ if(!move)return;
+
+ selected=null;
+ targets=[];
+ lastMove={from:move.from,to:move.to};
+
  draw();
+ animateMove(from,to);
+
+ if(game.in_checkmate())playSound("mate");
+ else if(game.in_check())playSound("check");
+ else if(captured||enPassant)playSound("capture");
+ else playSound("move");
 }
 
 function showPromotion(color){
@@ -192,14 +311,15 @@ function promote(type){
 function cancelPromotion(){
  pendingPromotion=null;
  document.getElementById("promotion").classList.remove("show");
- selected=null;targets=[];
+ selected=null;
+ targets=[];
  draw();
 }
 
 function updateStatus(){
  let text=game.turn()==="w"?"Vez das brancas":"Vez das pretas";
- if(game.in_check())text+=" • Xeque!";
- if(game.in_checkmate())text="Xeque-mate! Fim da partida.";
+ if(game.in_check())text+=" • XEQUE!";
+ if(game.in_checkmate())text="XEQUE-MATE! Fim da partida.";
  else if(game.in_draw())text="Empate! Partida encerrada.";
  statusBox.textContent=text;
 }
@@ -224,7 +344,8 @@ function undo(){
   const move=history[history.length-1];
   lastMove={from:move.from,to:move.to};
  }
- selected=null;targets=[];
+ selected=null;
+ targets=[];
  draw();
 }
 
@@ -232,9 +353,13 @@ function restart(){
  pendingPromotion=null;
  document.getElementById("promotion").classList.remove("show");
  game.reset();
- selected=null;targets=[];lastMove=null;
+ selected=null;
+ targets=[];
+ lastMove=null;
  draw();
 }
+
+buildBoard();
 draw();
 </script>
 </body>
