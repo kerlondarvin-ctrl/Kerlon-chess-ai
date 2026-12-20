@@ -439,7 +439,9 @@ function makeMove(from,to,promotion){
  else if(game.in_check())playSound("check");
  else if(captured||enPassant)playSound("capture");
  else playSound("move");
-}
+}if(botActive&&game.turn()==="b"&&!game.game_over()){
+ setTimeout(requestBotMove,300);
+  }
 
 function showPromotion(color){
  ["q","r","b","n"].forEach(type=>{
