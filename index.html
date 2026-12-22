@@ -309,7 +309,7 @@ function loadStockfish(){
  stockfish.postMessage("uci");
 }
 
-function requestBotMove(){
+function requestBotMove()
  if(!stockfish || !engineReady || engineBusy ||
     !botActive || game.turn()!=="b" || game.game_over()){
   return;
