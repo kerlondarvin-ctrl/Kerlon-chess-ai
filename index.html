@@ -548,13 +548,34 @@ function loadStockfish(){
   const line=String(event.data);
 
   if(line.includes("uciok")){
+   stockfish.postMessage("setoption name MultiPV value 3");
    stockfish.postMessage("isready");
   }
 
   if(line.includes("readyok")){
    engineReady=true;
-   if(botActive && game.turn()==="b"){
+
+   if(botActive && game.turn()==="b" && !analysisMode){
     requestBotMove();
+   }
+  }
+
+  if(line.startsWith("info") && analysisMode){
+   const rankMatch=line.match(/\bmultipv\s+(\d+)/);
+   const cpMatch=line.match(/\bscore\s+cp\s+(-?\d+)/);
+   const mateMatch=line.match(/\bscore\s+mate\s+(-?\d+)/);
+   const pvMatch=line.match(/\bpv\s+(.+)$/);
+
+   if(pvMatch){
+    const rank=rankMatch?Number(rankMatch[1]):1;
+    const factor=analysisSide==="w"?1:-1;
+
+    analysisResults[rank-1]={
+     rank:rank,
+     cp:cpMatch?Number(cpMatch[1])*factor:null,
+     mate:mateMatch?Number(mateMatch[1])*factor:null,
+     pv:pvMatch[1].trim().split(/\s+/)
+    };
    }
   }
 
@@ -563,7 +584,19 @@ function loadStockfish(){
 
    const move=line.split(" ")[1];
 
-   if(move && move!=="(none)"){
+   if(analysisMode){
+    analysisMode=false;
+
+    if(typeof renderAnalysisResults==="function"){
+     renderAnalysisResults();
+    }
+
+    return;
+   }
+
+   if(botActive && game.turn()==="b" &&
+      !game.game_over() && move && move!=="(none)"){
+
     const result=game.move({
      from:move.substring(0,2),
      to:move.substring(2,4),
@@ -573,6 +606,7 @@ function loadStockfish(){
     if(result){
      selected=null;
      targets=[];
+     lastMove={from:result.from,to:result.to};
      draw();
      updateStatus();
      updateHistory();
@@ -582,10 +616,13 @@ function loadStockfish(){
  };
 
  stockfish.onerror=function(){
+  engineBusy=false;
+  analysisMode=false;
   alert("Erro ao carregar o Stockfish. Confira os arquivos do motor.");
  };
 
  stockfish.postMessage("uci");
+}
 }
 
 function requestBotMove(){
