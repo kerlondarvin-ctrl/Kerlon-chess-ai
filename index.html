@@ -704,7 +704,13 @@ function requestBotMove(){
  stockfish.postMessage("position fen "+game.fen());
  stockfish.postMessage("go depth "+depth);
 }
- function openBots(){
+function openMainMenu(){
+ document.getElementById("mainMenu").classList.add("show");
+}
+
+function closeMainMenu(){
+ document.getElementById("mainMenu").classList.remove("show");
+} function openBots(){
  document.getElementById("botsMenu").classList.add("show");
 }
 
