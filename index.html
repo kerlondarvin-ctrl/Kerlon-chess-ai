@@ -808,7 +808,53 @@ function analyzePosition(){
   stockfish.postMessage("stop");
   stockfish.postMessage("position fen " + game.fen());
   stockfish.postMessage("go depth 12");
-} 
+} function renderAnalysisResults(){
+  const movesBox = document.getElementById("analysisMoves");
+  const evalBox = document.getElementById("analysisEvaluation");
+  const depthBox = document.getElementById("analysisDepth");
+
+  if(!analysisResults.length){
+    movesBox.textContent = "Não foi possível obter os lances.";
+    return;
+  }
+
+  const tempGame = new Chess(game.fen());
+  let output = "";
+
+  analysisResults.forEach((result)=>{
+    if(!result) return;
+
+    let evaluation = result.mate !== null
+      ? "Mate em " + result.mate
+      : (result.cp / 100).toFixed(2);
+
+    let pvText = result.pv.slice(0,5).map((move)=>{
+      const san = tempGame.move({
+        from: move.substring(0,2),
+        to: move.substring(2,4),
+        promotion: move[4] || "q"
+      });
+
+      if(!san) return move;
+      return san.san;
+    }).join(" ");
+
+    output += result.rank + "º melhor lance: " +
+      pvText + " | Avaliação: " + evaluation + "\n\n";
+  });
+
+  movesBox.textContent = output;
+
+  const best = analysisResults[0];
+
+  if(best){
+    evalBox.textContent = best.mate !== null
+      ? "Avaliação: Mate em " + best.mate
+      : "Avaliação: " + (best.cp / 100).toFixed(2);
+  }
+
+  depthBox.textContent = "Profundidade: 12";
+}
  function closeBots(){
  document.getElementById("botsMenu").classList.remove("show");
 }
