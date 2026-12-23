@@ -821,7 +821,8 @@ function analyzePosition(){
   
 
   analysisResults.forEach((result)=>{
-    if(!result) return;const tempGame = new Chess(game.fen());
+    if(!result) return;
+   const tempGame = new Chess(game.fen());
 
     let evaluation = result.mate !== null
       ? "Mate em " + result.mate
