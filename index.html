@@ -791,7 +791,25 @@ function closeAnalysis(){
   document.getElementById("analysisScreen").classList.remove("show");
 }
 
-function closeBots(){
+function analyzePosition(){
+  if(!stockfish){
+    loadStockfish();
+  }
+
+  if(!engineReady){
+    alert("Aguarde o Stockfish carregar e tente novamente.");
+    return;
+  }
+
+  analysisResults = [];
+  analysisSide = "w";
+  analysisMode = true;
+
+  stockfish.postMessage("stop");
+  stockfish.postMessage("position fen " + game.fen());
+  stockfish.postMessage("go depth 12");
+} 
+ function closeBots(){
  document.getElementById("botsMenu").classList.remove("show");
 }
 
