@@ -196,7 +196,31 @@ header{position:relative;max-width:760px;margin:10px auto 16px;padding-right:75p
 <div id="history">Nenhuma jogada ainda.</div>
 </div>
 <div class="footer">KERLON CHESS AI • PEÇAS CBURNETT</div>
-</main>
+</main> <section class="analysis-screen" id="analysisScreen">
+  <div class="analysis-panel">
+    <h2>♟ ANÁLISE DE POSIÇÃO</h2>
+
+    <div id="analysisEvaluation">
+      Avaliação: aguardando análise
+    </div>
+
+    <div id="analysisDepth">Profundidade: --</div>
+
+    <button onclick="analyzePosition()">
+      ANALISAR POSIÇÃO
+    </button>
+
+    <div id="analysisMoves">
+      Os 3 melhores lances aparecerão aqui.
+    </div>
+
+    <div id="analysisExplanation">
+      Escolha uma posição e inicie a análise.
+    </div>
+
+    <button onclick="closeAnalysis()">VOLTAR À PARTIDA</button>
+  </div>
+</section>
 <div class="menu-overlay" id="mainMenu" onclick="closeMainMenu()">
  <div class="menu-panel" onclick="event.stopPropagation()">
   <h2>♟ KERLON CHESS AI</h2>
