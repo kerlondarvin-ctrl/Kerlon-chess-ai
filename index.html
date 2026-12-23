@@ -172,7 +172,54 @@ header{position:relative;max-width:760px;margin:10px auto 16px;padding-right:75p
  font-weight:bold;
  text-align:left;
  font-size:15px;
-} </style>
+} .analysis-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #262421;
+  color: white;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.analysis-screen.show {
+  display: block;
+}
+
+.analysis-panel {
+  max-width: 600px;
+  margin: 20px auto;
+  background: #302e2b;
+  padding: 20px;
+  border-radius: 14px;
+}
+
+.analysis-panel h2 {
+  text-align: center;
+  color: #eeeed2;
+}
+
+.analysis-panel button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #769656;
+  color: white;
+  font-weight: bold;
+}
+
+#analysisEvaluation,
+#analysisDepth,
+#analysisMoves,
+#analysisExplanation {
+  background: #262421;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 8px;
+ }</style>
 </head>
 <body>
 <header><button class="menu-button" onclick="openMainMenu()">☰</button>
