@@ -808,7 +808,8 @@ function analyzePosition(){
   stockfish.postMessage("stop");
   stockfish.postMessage("position fen " + game.fen());
   stockfish.postMessage("go depth 12");
-} function renderAnalysisResults(){
+} 
+ function renderAnalysisResults(){
   const movesBox = document.getElementById("analysisMoves");
   const evalBox = document.getElementById("analysisEvaluation");
   const depthBox = document.getElementById("analysisDepth");
