@@ -818,9 +818,8 @@ function analyzePosition(){
     return;
   }
 
-  const tempGame = new Chess(game.fen());
-  let output = "";
-
+  
+if(!result) return;
   analysisResults.forEach((result)=>{
     if(!result) return;
 
