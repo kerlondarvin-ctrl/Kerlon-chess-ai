@@ -853,24 +853,40 @@ function closeAnalysis(){
   document.getElementById("analysisScreen").classList.remove("show");
 }
 
-function analyzePosition(){
+async function analyzePosition(){
   if(!stockfish){
     loadStockfish();
   }
 
+  document.getElementById("analysisMoves").textContent =
+    "Carregando Stockfish...";
+
+  let attempts = 0;
+
+  while(!engineReady && attempts < 50){
+    await new Promise(resolve => setTimeout(resolve, 200));
+    attempts++;
+  }
+
   if(!engineReady){
-    alert("Aguarde o Stockfish carregar e tente novamente.");
+    document.getElementById("analysisMoves").textContent =
+      "Não foi possível carregar o Stockfish.";
     return;
   }
 
-  analysisResults = [];
-  analysisSide = "w";
-  analysisMode = true;
+  if(engineBusy){
+    stockfish.postMessage("stop");
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
 
-  stockfish.postMessage("stop");
+  analysisResults = [];
+  analysisSide = game.turn();
+  analysisMode = true;
+  engineBusy = true;
+
   stockfish.postMessage("position fen " + game.fen());
   stockfish.postMessage("go depth 12");
-} 
+}
  function renderAnalysisResults(){
   const movesBox = document.getElementById("analysisMoves");
   const evalBox = document.getElementById("analysisEvaluation");
