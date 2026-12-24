@@ -245,24 +245,40 @@ header{position:relative;max-width:760px;margin:10px auto 16px;padding-right:75p
 <div class="footer">KERLON CHESS AI • PEÇAS CBURNETT</div>
 </main> <section class="analysis-screen" id="analysisScreen">
   <div class="analysis-panel">
-    <h2>♟ ANÁLISE DE POSIÇÃO</h2>
+    <h2>♟ LABORATÓRIO DE ANÁLISE</h2>
 
-    <div id="analysisEvaluation">
-      Avaliação: aguardando análise
-    </div>
+    <div class="board" id="analysisBoard"></div>
 
+    <div id="analysisEvaluation">Avaliação: aguardando análise</div>
     <div id="analysisDepth">Profundidade: --</div>
 
-    <button onclick="analyzePosition()">
-      ANALISAR POSIÇÃO
-    </button>
+    <button onclick="analyzePosition()">ANALISAR POSIÇÃO</button>
 
-    <div id="analysisMoves">
-      Os 3 melhores lances aparecerão aqui.
+    <h3>♟ MELHORES LANCES</h3>
+    <div id="analysisMoves">Os três melhores lances aparecerão aqui.</div>
+
+    <h3>🎓 PROFESSOR BOBBY FISCHER</h3>
+    <div class="professor-box">
+      <div class="professor-avatar">♟</div>
+      <div id="analysisExplanation">
+        Olá! Escolha uma posição e vamos estudá-la juntos.
+      </div>
     </div>
 
-    <div id="analysisExplanation">
-      Escolha uma posição e inicie a análise.
+    <div class="professor-questions">
+      <button onclick="askProfessor('best')">Por que esse lance é o melhor?</button>
+      <button onclick="askProfessor('threat')">Qual é a ameaça do adversário?</button>
+      <button onclick="askProfessor('mistake')">Por que meu lance foi ruim?</button>
+      <button onclick="askProfessor('improve')">Como melhorar esta posição?</button>
+    </div>
+
+    <h3>📋 CARREGAR PARTIDA PGN</h3>
+    <textarea id="pgnInput" placeholder="Cole aqui o PGN da partida..."></textarea>
+    <button onclick="loadPGN()">CARREGAR PARTIDA</button>
+
+    <div class="analysis-navigation">
+      <button onclick="previousPGNMove()">◀ VOLTAR</button>
+      <button onclick="nextPGNMove()">AVANÇAR ▶</button>
     </div>
 
     <button onclick="closeAnalysis()">VOLTAR À PARTIDA</button>
